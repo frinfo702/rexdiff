@@ -16,6 +16,10 @@ type Theme struct {
 	// deleted lines get a tint toward them. If they are nil, the diff uses
 	// fixed colours.
 	Green, Red color.Color
+	// Added and Deleted, if not nil, are the colours of a theme of rexdiff.
+	// They win over Green and Red, and also colour the signs and the line
+	// numbers.
+	Added, Deleted color.Color
 }
 
 // dark reports whether the background is dark. An unknown background counts
@@ -33,5 +37,8 @@ func (t Theme) dark() bool {
 // style returns the diff style of t. The syntax colours come from the
 // terminal palette of 16 colours.
 func (t Theme) style() diffview.Style {
-	return diffview.TerminalStyle(t.Background, t.Foreground, t.Green, t.Red, t.dark())
+	if t.Added != nil && t.Deleted != nil {
+		return diffview.TerminalStyle(t.Background, t.Foreground, t.Added, t.Deleted, true, t.dark())
+	}
+	return diffview.TerminalStyle(t.Background, t.Foreground, t.Green, t.Red, false, t.dark())
 }

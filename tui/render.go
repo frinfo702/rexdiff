@@ -108,6 +108,7 @@ const contextLines = 3
 // diffOptions returns the options to render a diff in p, with its sideways
 // scroll and its context.
 func (m *model) diffOptions(p *pane) diff.Options {
+	added, deleted := m.cfg.diffColors()
 	return diff.Options{
 		Width:   m.codeWidth(),
 		Offset:  p.xoff,
@@ -120,6 +121,8 @@ func (m *model) diffOptions(p *pane) diff.Options {
 			Foreground: m.fg,
 			Green:      m.green,
 			Red:        m.red,
+			Added:      added,
+			Deleted:    deleted,
 		},
 	}
 }

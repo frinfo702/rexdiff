@@ -461,7 +461,7 @@ func TestParseConfig(t *testing.T) {
 	unknown := []struct{ text, key string }{
 		{`{"layuot": "split"}`, `"layuot"`},
 		{`{"keybindings": {"next-fiel": ["x"]}}`, `"keybindings.next-fiel"`},
-		{`{"theme": "monokai"}`, `"theme"`},
+		{`{"colour": "red"}`, `"colour"`},
 		// Lua keys are case-sensitive, so a key in another case is unknown,
 		// and cannot skip the checks.
 		{`{"EDITOR": " "}`, `"EDITOR"`},
@@ -1259,5 +1259,32 @@ func TestPatchScope(t *testing.T) {
 	}
 	if m = press(t, m, "P"); m.scope == scopePatch {
 		t.Error("without a patch, P chose the patch scope")
+	}
+}
+
+// TestTheme checks that theme sets the diff colours, that diff_colors wins
+// over it, and that an unknown theme is an error.
+func TestTheme(t *testing.T) {
+	c, err := parseConfig(`{"theme": "blood"}`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if a, d := c.diffColors(); a != themes["blood"].added || d != themes["blood"].deleted {
+		t.Errorf("blood: diff colours %v %v", a, d)
+	}
+	c, err = parseConfig(`{"theme": "blood", "diff_colors": "ocean"}`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if a, _ := c.diffColors(); a != themes["ocean"].added {
+		t.Errorf("diff_colors ocean over blood: added %v", a)
+	}
+	if a, d := defaultConfig().diffColors(); a != nil || d != nil {
+		t.Errorf("terminal: diff colours %v %v, want nil", a, d)
+	}
+	for _, text := range []string{`{"theme": "monokai"}`, `{"diff_colors": "monokai"}`} {
+		if _, err := parseConfig(text); !errorHas(err, "expected one of terminal, blood") {
+			t.Errorf("%s: error %v", text, err)
+		}
 	}
 }

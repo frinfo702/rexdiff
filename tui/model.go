@@ -356,6 +356,7 @@ func newModel(ctx context.Context, o Options, cfg config) model {
 	m.findBar.Prompt = "/ "
 	m.findBar.SetVirtualCursor(false)
 	m.cfg = cfg
+	applyTheme(cfg)
 	m.logos = cfg.Renderer == rendererKitty || kittyImages()
 	m.keys = defaultKeys()
 	m.keys.applyConfig(cfg.Keybindings)
