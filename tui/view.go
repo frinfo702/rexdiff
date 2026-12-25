@@ -19,6 +19,9 @@ import (
 )
 
 // The colours are ANSI palette indices, so they follow the terminal theme.
+// applyTheme, which newModel calls, replaces some with the colours of the
+// setting theme. ponytail: package state, so one theme per process; move the
+// styles onto model if two models with different themes must coexist.
 var (
 	dimStyle    = lipgloss.NewStyle().Foreground(lipgloss.Color("8"))
 	addStyle    = lipgloss.NewStyle().Foreground(lipgloss.Color("2"))

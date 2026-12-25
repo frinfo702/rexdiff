@@ -54,13 +54,21 @@ var themes = map[string]theme{
 // themeNames lists themes in the order of the error messages.
 var themeNames = []string{"terminal", "blood", "classic", "ocean", "forest", "colorblind"}
 
-// applyTheme sets the colours of the screen from the settings theme and
-// diff_colors. diff_colors "" takes the diff colours of theme.
-func applyTheme(c config) {
+// theme returns the colours that the settings choose: those of theme, with
+// the diff colours of diff_colors if it is set.
+func (c config) theme() theme {
 	t := themes[c.Theme]
-	if d, ok := themes[c.DiffColors]; ok {
+	if c.DiffColors != "" {
+		d := themes[c.DiffColors]
 		t.added, t.deleted = d.added, d.deleted
 	}
+	return t
+}
+
+// applyTheme sets the colours of the screen from the settings theme and
+// diff_colors.
+func applyTheme(c config) {
+	t := c.theme()
 	// or returns c, or the ANSI colour ansi if c is nil.
 	or := func(c color.Color, ansi string) color.Color { return cmp.Or(c, lipgloss.Color(ansi)) }
 	addStyle = addStyle.Foreground(or(t.added, "2"))
@@ -73,10 +81,6 @@ func applyTheme(c config) {
 // diffColors returns the colours of inserted and deleted lines that the
 // settings fix, or nil to follow the terminal.
 func (c config) diffColors() (added, deleted color.Color) {
-	name := c.DiffColors
-	if name == "" {
-		name = c.Theme
-	}
-	t := themes[name]
+	t := c.theme()
 	return t.added, t.deleted
 }

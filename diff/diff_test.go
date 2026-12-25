@@ -195,6 +195,26 @@ func TestMarks(t *testing.T) {
 
 // markColour returns the foreground of the SGR sequence just before the
 // first bar, + or - in line, for example "31".
+// TestThemeColours checks that the colours of a theme of rexdiff win over
+// the ANSI palette for the marks of changed lines.
+func TestThemeColours(t *testing.T) {
+	theme := diff.Theme{
+		Green:   color.RGBA{0, 0xff, 0, 0xff},
+		Red:     color.RGBA{0xff, 0, 0, 0xff},
+		Added:   color.RGBA{0x3f, 0xa3, 0x4d, 0xff},
+		Deleted: color.RGBA{0xb3, 0x00, 0x1b, 0xff},
+	}
+	d := diff.Render("x.txt", "a\nb\nc\n", "a\nB\nc\n", diff.Options{Width: 40, Theme: theme})
+	for _, c := range []struct {
+		line int
+		want string
+	}{{2, "\x1b[38;2;179;0;27m▌"}, {3, "\x1b[38;2;63;163;77m▌"}} {
+		if !strings.Contains(d.Lines[c.line], c.want) {
+			t.Errorf("line %d = %q, want %q", c.line, d.Lines[c.line], c.want)
+		}
+	}
+}
+
 func markColour(line string) string {
 	i := strings.IndexAny(line, "▌+-")
 	if i < 0 {
