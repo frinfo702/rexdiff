@@ -59,8 +59,10 @@ const (
 // are ANSI palette indices, so the terminal selects the real colours.
 // TerminalStyle mixes the tints of inserted and deleted lines from the
 // background toward green and red. If green or red is nil, it uses a fixed
-// green or red. If bg is nil, it adds no tint.
-func TerminalStyle(bg, fg, green, red color.Color, dark bool) Style {
+// green or red. If bg is nil, it adds no tint. If fixed is true, green and
+// red also colour the signs and the line numbers, in place of the ANSI
+// palette, so a theme of rexdiff sets them.
+func TerminalStyle(bg, fg, green, red color.Color, fixed, dark bool) Style {
 	none := lipgloss.NoColor{}
 	green = cmp.Or(green, lipgloss.Color(fallbackGreen))
 	red = cmp.Or(red, lipgloss.Color(fallbackRed))
@@ -84,6 +86,9 @@ func TerminalStyle(bg, fg, green, red color.Color, dark bool) Style {
 	// changed is the style of an inserted or a deleted line, tinted toward c.
 	changed := func(text string, c color.Color) lineStyle {
 		fg := plain.Foreground(lipgloss.Color(text))
+		if fixed {
+			fg = plain.Foreground(c)
+		}
 		return lineStyle{
 			lineNumber: fg.Background(tint(c, amt*tintNumber)),
 			symbol:     fg.Background(tint(c, amt)),

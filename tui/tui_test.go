@@ -13,6 +13,7 @@ import (
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
 	uv "github.com/charmbracelet/ultraviolet"
 	"github.com/charmbracelet/x/ansi"
 
@@ -461,7 +462,7 @@ func TestParseConfig(t *testing.T) {
 	unknown := []struct{ text, key string }{
 		{`{"layuot": "split"}`, `"layuot"`},
 		{`{"keybindings": {"next-fiel": ["x"]}}`, `"keybindings.next-fiel"`},
-		{`{"theme": "monokai"}`, `"theme"`},
+		{`{"colour": "red"}`, `"colour"`},
 		// Lua keys are case-sensitive, so a key in another case is unknown,
 		// and cannot skip the checks.
 		{`{"EDITOR": " "}`, `"EDITOR"`},
@@ -1259,5 +1260,66 @@ func TestPatchScope(t *testing.T) {
 	}
 	if m = press(t, m, "P"); m.scope == scopePatch {
 		t.Error("without a patch, P chose the patch scope")
+	}
+}
+
+// TestTheme checks that theme sets the diff colours, that diff_colors wins
+// over it, and that an unknown theme is an error.
+func TestTheme(t *testing.T) {
+	c, err := parseConfig(`{"theme": "blood"}`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if a, d := c.diffColors(); a != themes["blood"].added || d != themes["blood"].deleted {
+		t.Errorf("blood: diff colours %v %v", a, d)
+	}
+	c, err = parseConfig(`{"theme": "blood", "diff_colors": "ocean"}`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if a, _ := c.diffColors(); a != themes["ocean"].added {
+		t.Errorf("diff_colors ocean over blood: added %v", a)
+	}
+	if a, d := defaultConfig().diffColors(); a != nil || d != nil {
+		t.Errorf("terminal: diff colours %v %v, want nil", a, d)
+	}
+	// The screen takes the theme, and diff_colors "terminal" keeps only the
+	// diff on the ANSI palette.
+	t.Cleanup(func() { applyTheme(defaultConfig()) })
+	for _, tt := range []struct {
+		text        string
+		add, cursor color.Color
+	}{
+		{`{"theme": "blood"}`, themes["blood"].added, themes["blood"].accent},
+		{`{"theme": "blood", "diff_colors": "terminal"}`, lipgloss.Color("2"), themes["blood"].accent},
+	} {
+		c, err := parseConfig(tt.text)
+		if err != nil {
+			t.Fatal(err)
+		}
+		applyTheme(c)
+		if got := addStyle.GetForeground(); got != tt.add {
+			t.Errorf("%s: added %v, want %v", tt.text, got, tt.add)
+		}
+		if got := cursorStyle.GetForeground(); got != tt.cursor {
+			t.Errorf("%s: cursor %v, want %v", tt.text, got, tt.cursor)
+		}
+		if got := headerStyle.GetForeground(); got != themes["blood"].header {
+			t.Errorf("%s: header %v", tt.text, got)
+		}
+	}
+	// Every theme has a name in the error messages, and every name a theme.
+	if len(themeNames) != len(themes) {
+		t.Errorf("%d theme names for %d themes", len(themeNames), len(themes))
+	}
+	for _, name := range themeNames {
+		if _, ok := themes[name]; !ok {
+			t.Errorf("theme name %q has no theme", name)
+		}
+	}
+	for _, text := range []string{`{"theme": "monokai"}`, `{"diff_colors": "monokai"}`} {
+		if _, err := parseConfig(text); !errorHas(err, "expected one of terminal, blood") {
+			t.Errorf("%s: error %v", text, err)
+		}
 	}
 }

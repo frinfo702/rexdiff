@@ -155,6 +155,12 @@ Other settings:
   `opencode`, `cursor-agent`, or `agy`, or a command that reads the prompt on
   its standard input, for example `"claude -p --model sonnet"`
 - `diff_signs`: `true` marks changed lines with `+` and `-`, in place of a coloured bar
+- `theme`: the colours of the screen and the diff: `terminal` (the default,
+  follows the terminal palette), `blood`, `classic`, `ocean`, `forest`, or
+  `colorblind`
+- `diff_colors`: one of the same names; sets only the colours of the added
+  and deleted lines, over `theme`. For example, `theme = "blood"` with
+  `diff_colors = "classic"` keeps green and red diffs
 - `cursor_line`: `false` turns off the tint of the line at the cursor
 - `renderer`: `"kitty"` draws the screen as pictures with the kitty graphics
   protocol, which Rex supports. A line changes at once, so the screen does not

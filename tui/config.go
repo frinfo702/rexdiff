@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"cmp"
 	"encoding/json/jsontext"
 	json "encoding/json/v2"
 	"errors"
@@ -89,6 +90,12 @@ type config struct {
 	GuideAgent string `json:"guide_agent"`
 	// DiffSigns marks a changed line with + or -, in place of a bar.
 	DiffSigns bool `json:"diff_signs"`
+	// Theme is a name of themes. It sets the colours of the screen and of
+	// the diff.
+	Theme string `json:"theme"`
+	// DiffColors is a name of themes. It sets only the colours of the diff,
+	// over Theme. "" keeps the colours of Theme.
+	DiffColors string `json:"diff_colors"`
 	// CursorLine tints the background of the line at the cursor.
 	CursorLine bool `json:"cursor_line"`
 	// Renderer draws the screen as text, or as pictures with the kitty
@@ -185,6 +192,7 @@ func defaultConfig() config {
 		FileListWidth: 32,
 		CursorLine:    true,
 		Renderer:      rendererText,
+		Theme:         "terminal",
 	}
 }
 
@@ -278,6 +286,8 @@ func (c config) checkChoices() error {
 		{"markdown_view", string(c.MarkdownView), names(markdownViews...)},
 		{"file_list", string(c.FileList), names(positions...)},
 		{"renderer", string(c.Renderer), names(renderers...)},
+		{"theme", c.Theme, themeNames},
+		{"diff_colors", cmp.Or(c.DiffColors, c.Theme), themeNames},
 	}
 	for _, k := range choices {
 		if !slices.Contains(k.allowed, k.value) {
