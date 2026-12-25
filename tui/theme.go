@@ -20,7 +20,7 @@ type theme struct {
 var themes = map[string]theme{
 	"terminal": {},
 	"blood": {
-		added:   lipgloss.Color("#e9b44c"),
+		added:   lipgloss.Color("#3fa34d"),
 		deleted: lipgloss.Color("#b3001b"),
 		accent:  lipgloss.Color("#e5383b"),
 		header:  lipgloss.Color("#a4161a"),
