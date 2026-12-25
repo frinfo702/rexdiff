@@ -123,6 +123,9 @@ func (m *model) header() (string, []headerSpan) {
 // compares with.
 func (m *model) headerScopes(l *headerLine) {
 	for i, s := range scopes {
+		if s == scopePatch && m.patch == nil {
+			continue
+		}
 		style := dimStyle
 		if s == m.scope {
 			style = activeStyle

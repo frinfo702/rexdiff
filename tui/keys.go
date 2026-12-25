@@ -16,9 +16,9 @@ type keyMap struct {
 	MoreContext, LessContext                                   key.Binding
 
 	// Scopes and tabs.
-	ScopeUncommitted, ScopeBranch, ScopeTurn, ScopeCommits key.Binding
-	BasePick, CommitPick, TabOverview, TabGuide            key.Binding
-	TabChanges, TabFiles, TabPR                            key.Binding
+	ScopeUncommitted, ScopeBranch, ScopeTurn, ScopeCommits, ScopePatch key.Binding
+	BasePick, CommitPick, TabOverview, TabGuide                        key.Binding
+	TabChanges, TabFiles, TabPR                                        key.Binding
 
 	// Comments.
 	Select, Comment, Edit, Delete, NextComment, PrevComment key.Binding
@@ -78,6 +78,7 @@ func defaultKeys() keyMap {
 		ScopeBranch:      bind([]string{"b"}, "b", "branch"),
 		ScopeTurn:        bind([]string{"t"}, "t", "last turn"),
 		ScopeCommits:     bind([]string{"g"}, "g", "commits"),
+		ScopePatch:       bind([]string{"P"}, "P", "patch from stdin"),
 		BasePick:         bind([]string{"B"}, "B", "pick base branch"),
 		CommitPick:       bind([]string{"G"}, "G", "pick commits"),
 		TabOverview:      bind([]string{"1"}, "1-5", "overview/guide/diff/files/PR"),
@@ -185,6 +186,7 @@ func (k *keyMap) bindings(c keybindings) []binding {
 		{"scope-branch", c.ScopeBranch, &k.ScopeBranch},
 		{"scope-last-turn", c.ScopeLastTurn, &k.ScopeTurn},
 		{"scope-commits", c.ScopeCommits, &k.ScopeCommits},
+		{"scope-patch", c.ScopePatch, &k.ScopePatch},
 		{"base-pick", c.BasePick, &k.BasePick},
 		{"commit-pick", c.CommitPick, &k.CommitPick},
 		{"tab-overview", c.TabOverview, &k.TabOverview},
@@ -291,7 +293,7 @@ func (h helpKeys) FullHelp() [][]key.Binding {
 	}
 	scopes := []key.Binding{
 		k.TabOverview, k.ScopeUncommitted, k.ScopeBranch, k.ScopeTurn, k.ScopeCommits,
-		k.BasePick, k.CommitPick,
+		k.ScopePatch, k.BasePick, k.CommitPick,
 	}
 	comments := []key.Binding{
 		k.Select, k.Comment, k.Edit, k.Delete, k.NextComment, k.Comments, k.Send, k.Copy,

@@ -82,6 +82,38 @@ are gone, rexdiff marks the comment as stale.
 | `a` | in the guide: pick the agent that writes it |
 | `?` | all keys |
 
+## As a git pager
+
+rexdiff reads a diff on its standard input, as delta does, and shows it in
+the `patch` scope:
+
+```sh
+git config --global pager.diff rexdiff
+git config --global pager.show rexdiff
+```
+
+`P` goes back to the patch after `u`, `b`, `t`, or `g`. rexdiff reads the
+whole file from git when the patch names its blob, so `+` and `-` show more
+lines. Without the blob, as for `diff -u` or a patch from another repository,
+the lines around the hunks are blank, and `+` and `-` show only blank lines.
+A rename with no change has no blob in the patch, so it shows empty.
+
+Output that is not a diff, such as `git show --stat` or the combined diff of
+a merge, goes to `less -FRX`. So does any output outside a git repository.
+If rexdiff fails, it still shows the output of git, then the error. A path
+that is in the patch twice, as in `git log -p`, shows its newest change only.
+
+Only `pager.diff` and `pager.show` are supported. rexdiff reads all of its
+standard input before it shows anything, so `pager.log` would hold back even a
+plain `git log` until git has written the whole history. For the same reason,
+any standard input that is not a terminal counts as a patch: an empty pipe
+makes rexdiff exit at once, and a pipe that is never closed makes it wait with
+no window. In a script, give it `</dev/null`.
+
+The paths in a patch are relative to where git ran, and rexdiff reads them
+from the root of the repository. With `diff.relative` or `git diff --relative`
+in a subdirectory, comments and opening a file in the editor miss the file.
+
 ## Tabs
 
 - **Overview**: the branch and its base, commits ahead and behind, the state

@@ -8,8 +8,9 @@ stderr 'invalid value "week" for flag -scope: expected one of uncommitted, branc
 ! exec rexdiff -bogus
 stderr 'flag provided but not defined: -bogus'
 
-# rexdiff needs a git repository.
-! exec rexdiff $WORK
+# rexdiff needs a git repository. Its input must not be a pipe, which would
+# make it a pager: /dev/null is a character device.
+! exec sh -c 'exec rexdiff "$WORK" </dev/null'
 stderr '^rexdiff: open .+: git rev-parse: fatal: not a git repository'
 
 # -check checks the settings without a repository, for the Rex action.
@@ -21,7 +22,7 @@ exec rexdiff -check -config '{"layout": "split"}'
 
 # rexdiff does not start with bad settings.
 exec git init -q repo
-! exec rexdiff -config '{"layuot": "split"}' repo
+! exec sh -c 'exec rexdiff -config ''{"layuot": "split"}'' repo </dev/null'
 stderr '^rexdiff: config: unknown key "layuot"$'
 
 # install takes no arguments. The key and the placement are settings.

@@ -132,6 +132,7 @@ type keybindings struct {
 	ScopeBranch      []string `json:"scope-branch"`
 	ScopeLastTurn    []string `json:"scope-last-turn"`
 	ScopeCommits     []string `json:"scope-commits"`
+	ScopePatch       []string `json:"scope-patch"`
 	BasePick         []string `json:"base-pick"`
 	CommitPick       []string `json:"commit-pick"`
 	TabOverview      []string `json:"tab-overview"`

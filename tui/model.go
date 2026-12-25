@@ -3,6 +3,8 @@ package tui
 import (
 	"cmp"
 	"context"
+	"crypto/sha256"
+	"fmt"
 	"image/color"
 	"log/slog"
 	"strings"
@@ -56,8 +58,12 @@ func (t tab) document() bool { return t == tabPR || t == tabOverview }
 // value of Config.DefaultScope.
 const scopeCommits Scope = "commits"
 
+// scopePatch shows the files of Options.Patch. The header shows it only
+// if there is a patch.
+const scopePatch Scope = "patch"
+
 // scopes are the scopes in the order of the header.
-var scopes = [...]Scope{ScopeUncommitted, ScopeBranch, ScopeLastTurn, scopeCommits}
+var scopes = [...]Scope{ScopeUncommitted, ScopeBranch, ScopeLastTurn, scopeCommits, scopePatch}
 
 // label returns the name of the scope in the header.
 func (s Scope) label() string { return strings.ReplaceAll(string(s), "-", " ") }
@@ -242,12 +248,14 @@ type model struct {
 	focused bool
 	ticks   int
 
-	tab   tab
-	scope Scope
-	base  string
-	from  string // the commits scope: the oldest commit that the user picked
-	to    string // the commits scope: the newest commit that the user picked
-	turn  *turnState
+	tab      tab
+	scope    Scope
+	base     string
+	from     string // the commits scope: the oldest commit that the user picked
+	to       string // the commits scope: the newest commit that the user picked
+	turn     *turnState
+	patch    []vcs.File // the files of the patch scope, or nil
+	patchKey string     // names the patch, as two trees name a diff
 
 	files      []changed // the Changes tab
 	changeSel  int
@@ -329,6 +337,7 @@ func newModel(ctx context.Context, o Options, cfg config) model {
 		editor:  ta,
 		help:    newHelp(),
 		agents:  map[string]*agentState{},
+		patch:   o.Patch,
 	}
 	if m.log == nil {
 		m.log = slog.New(slog.DiscardHandler)
@@ -350,12 +359,21 @@ func newModel(ctx context.Context, o Options, cfg config) model {
 	m.logos = cfg.Renderer == rendererKitty || kittyImages()
 	m.keys = defaultKeys()
 	m.keys.applyConfig(cfg.Keybindings)
+	m.keys.ScopePatch.SetEnabled(o.Patch != nil) // a disabled key does not match and is not in ?
 	m.listLeft = cfg.FileList == positionLeft
 	m.listW = cfg.FileListWidth
 	m.rendered = cfg.MarkdownView == markdownViewRendered
 	// The flags win over the settings.
 	m.split = cmp.Or(o.Layout, cfg.Layout) == LayoutSplit
 	m.scope = cmp.Or(o.Scope, cfg.DefaultScope)
+	if m.patch != nil {
+		m.scope = scopePatch
+		h := sha256.New() // the guide that rexdiff keeps for the patch has this key
+		for _, f := range m.patch {
+			fmt.Fprintf(h, "%q %q %q %q\x00", f.Path, f.From, f.Old, f.New)
+		}
+		m.patchKey = fmt.Sprintf("patch:%x", h.Sum(nil))
+	}
 	return m
 }
 
@@ -464,6 +482,8 @@ func unflash(till time.Time) tea.Cmd {
 func (m *model) trees() (from, to, note string, err error) {
 	ctx := m.ctx
 	switch m.scope {
+	case scopePatch:
+		return m.patchKey, m.patchKey, "", nil
 	case scopeCommits:
 		if m.to == "" {
 			return "", "", "no commits picked: press G to pick one or a range", nil
@@ -509,7 +529,11 @@ func (m *model) reloadIfChanged() {
 		if trees == m.shownTrees {
 			return
 		}
-		files, err = m.repo.Diff(m.ctx, from, to)
+		if m.scope == scopePatch {
+			files = m.patch
+		} else {
+			files, err = m.repo.Diff(m.ctx, from, to)
+		}
 	}
 	if err != nil {
 		note = err.Error()

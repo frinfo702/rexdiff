@@ -1,0 +1,36 @@
+# As a pager, rexdiff writes text that is not a diff as it is, in a
+# repository and outside one.
+stdin log.txt
+exec rexdiff
+cmp stdout log.txt
+
+exec git init -q
+stdin log.txt
+exec rexdiff
+cmp stdout log.txt
+
+# git starts the pager before it knows there is output, so an empty pipe
+# shows nothing and does not start the viewer.
+stdin empty.txt
+exec rexdiff
+! stdout .
+! stderr .
+
+# If rexdiff fails after it reads a diff, it still shows the diff.
+stdin diff.txt
+! exec rexdiff -config '{"layout":"bad"}'
+cmp stdout diff.txt
+stderr '^rexdiff: '
+
+-- log.txt --
+commit 4d354ee
+Author: t <t@t>
+
+    Casks: rexdiff v0.4.6
+-- empty.txt --
+-- diff.txt --
+--- x.txt
++++ x.txt
+@@ -1 +1 @@
+-a
++b
