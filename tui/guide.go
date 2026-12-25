@@ -514,6 +514,9 @@ func (m *model) pickGuideAgent(it pickItem) tea.Cmd {
 // guideCommits returns the subjects of the commits of the branch, which
 // tell the agent the intent and the language of the changes.
 func (m *model) guideCommits() []string {
+	if m.scope == scopePatch {
+		return nil // base..HEAD has nothing to do with a piped patch
+	}
 	cs, _ := m.repo.Log(m.ctx, m.base+"..HEAD", guideCommits) // no commits is fine
 	var out []string
 	for _, c := range cs {

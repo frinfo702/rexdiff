@@ -109,6 +109,8 @@ func (m *model) scopeKey(msg tea.KeyPressMsg) (tea.Cmd, bool) {
 		m.openCommitPicker()
 	case key.Matches(msg, k.ScopeCommits):
 		m.setScope(scopeCommits)
+	case key.Matches(msg, k.ScopePatch):
+		m.setScope(scopePatch)
 	case key.Matches(msg, k.BasePick):
 		m.openBasePicker()
 	case key.Matches(msg, k.CommitPick):

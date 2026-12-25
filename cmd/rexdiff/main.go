@@ -20,6 +20,7 @@ import (
 	"io"
 	"log/slog"
 	"os"
+	"os/exec"
 	"os/signal"
 	"slices"
 	"strings"
@@ -86,14 +87,51 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) error {
 		return tui.CheckConfig(f.config)
 	}
 
+	// A diff on the standard input, as git gives it to a pager.
+	var patchText string
+	fi, err := os.Stdin.Stat()
+	piped := err == nil && fi.Mode()&os.ModeCharDevice == 0
+	if piped {
+		b, err := io.ReadAll(os.Stdin)
+		if err != nil {
+			return fmt.Errorf("read the standard input: %w", err)
+		}
+		if len(b) == 0 {
+			return nil // git starts the pager before it knows there is output
+		}
+		patchText = string(b)
+	}
+	// failOpen shows the text of the pager if rexdiff fails, so that an
+	// error does not lose the output of git.
+	failOpen := func(err error) error {
+		if piped && err != nil && !errors.Is(err, context.Canceled) {
+			page(stdout, patchText)
+		}
+		return err
+	}
 	dir := cmp.Or(f.repo, ".")
 	repo, err := vcs.Open(ctx, dir)
+	if err != nil && piped && f.repo == "" {
+		// Deliberately quiet: as a pager outside a repository, such as for
+		// git diff --no-index, show the text as it is. A bad -repo is still
+		// reported, by failOpen.
+		return page(stdout, patchText)
+	}
 	if err != nil {
-		return fmt.Errorf("open %s: %w", dir, err)
+		return failOpen(fmt.Errorf("open %s: %w", dir, err))
+	}
+	var patch []vcs.File
+	if piped {
+		if patch, err = repo.ParsePatch(ctx, patchText); err != nil {
+			return failOpen(err)
+		}
+		if len(patch) == 0 { // not a diff, such as git show --stat
+			return page(stdout, patchText)
+		}
 	}
 	log, closeLog, err := openLog(f.logPath)
 	if err != nil {
-		return err
+		return failOpen(err)
 	}
 	defer closeLog()
 
@@ -106,7 +144,8 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) error {
 		notice = upgrade(ctx, bin)
 	}
 	var updater tui.Updater
-	if u := update.Detect(bin, version); u != nil {
+	// Not as a pager: the new process would find the pipe of git empty.
+	if u := update.Detect(bin, version); u != nil && patch == nil {
 		updater = u // a nil *update.Updater would make a non-nil interface
 	}
 	resume, err := tui.Run(ctx, tui.Options{
@@ -122,9 +161,10 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) error {
 		Base:    f.base,
 		Wrap:    f.wrap,
 		Log:     log,
+		Patch:   patch,
 	})
 	if err != nil || resume == "" {
-		return err
+		return failOpen(err)
 	}
 	// After an update, run the new rexdiff in this process with the same
 	// flags. resumeEnv gives it the saved state.
@@ -134,6 +174,23 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) error {
 	}
 	fmt.Print("\x1b[?1049l\x1b[?25h") // leave the screen that Run kept, show the cursor
 	return fmt.Errorf("start the new rexdiff: %w; your comments are saved in %s", err, resume)
+}
+
+// page writes text to stdout, through less -FRX if stdout is a terminal, so
+// that a long text that is not a diff does not scroll past. less -F quits at
+// once if the text fits on the screen.
+func page(stdout io.Writer, text string) error {
+	if f, ok := stdout.(*os.File); ok {
+		if fi, err := f.Stat(); err == nil && fi.Mode()&os.ModeCharDevice != 0 {
+			cmd := exec.Command("less", "-FRX")
+			cmd.Stdin, cmd.Stdout, cmd.Stderr = strings.NewReader(text), f, os.Stderr
+			if err := cmd.Run(); !errors.Is(err, exec.ErrNotFound) {
+				return err
+			}
+		}
+	}
+	_, err := io.WriteString(stdout, text)
+	return err
 }
 
 // selfUpdate installs the latest release with u, the way the user installed

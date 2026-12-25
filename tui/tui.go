@@ -54,6 +54,10 @@ type Options struct {
 	// Resume is the file of the state that Run returned before an update,
 	// or "". Run reads it and removes it.
 	Resume string
+	// Patch, if not nil, is the files of a diff that rexdiff read on its
+	// standard input. The program starts in the patch scope, which shows
+	// them.
+	Patch []vcs.File
 }
 
 // check returns an error for options that Run cannot use.

@@ -1241,3 +1241,23 @@ func checkCursorAfter(t *testing.T, m model, want string) {
 		t.Errorf("cursor at (%d, %d), not just after %q:\n%s", c.X, c.Y, want, view(m))
 	}
 }
+
+// TestPatchScope checks that Options.Patch starts the viewer in the patch
+// scope, and that without a patch the header hides the scope and P does
+// nothing.
+func TestPatchScope(t *testing.T) {
+	m, _ := newTestModel(t)
+	patch := []vcs.File{{Path: "x.txt", Status: vcs.StatusModified, Old: "a\n", New: "b\n"}}
+	p := newModel(t.Context(), Options{Repo: m.repo, Patch: patch}, defaultConfig())
+	p = step(t, p, tea.WindowSizeMsg{Width: 120, Height: 40})
+	if h, _ := p.header(); p.scope != scopePatch || !strings.Contains(ansi.Strip(h), "patch") {
+		t.Errorf("with a patch: scope %q, header %q; want patch in both", p.scope, h)
+	}
+	m = step(t, m, tea.WindowSizeMsg{Width: 120, Height: 40})
+	if h, _ := m.header(); strings.Contains(ansi.Strip(h), "patch") {
+		t.Errorf("without a patch, the header shows the patch scope: %q", h)
+	}
+	if m = press(t, m, "P"); m.scope == scopePatch {
+		t.Error("without a patch, P chose the patch scope")
+	}
+}
