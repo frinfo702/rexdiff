@@ -97,4 +97,12 @@ func TestParsePatch(t *testing.T) {
 	if err != nil || len(files) != 1 || files[0].Path != "x/y.txt" {
 		t.Errorf("noprefix: got %+v, %v, want x/y.txt", files, err)
 	}
+
+	// A rename between two one-letter directories with diff.noprefix takes
+	// its paths from rename from and rename to.
+	moved := "diff --git x/foo y/bar\nsimilarity index 50%\nrename from x/foo\nrename to y/bar\n--- x/foo\n+++ y/bar\n@@ -1 +1 @@\n-a\n+b\n"
+	files, err = r.ParsePatch(t.Context(), moved)
+	if err != nil || len(files) != 1 || files[0].Path != "y/bar" || files[0].From != "x/foo" {
+		t.Errorf("moved: got %+v, %v, want y/bar from x/foo", files, err)
+	}
 }

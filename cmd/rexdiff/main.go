@@ -105,7 +105,7 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) error {
 	// error does not lose the output of git.
 	failOpen := func(err error) error {
 		if piped && err != nil && !errors.Is(err, context.Canceled) {
-			page(stdout, patchText)
+			page(stdout, stderr, patchText)
 		}
 		return err
 	}
@@ -115,7 +115,7 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) error {
 		// Deliberately quiet: as a pager outside a repository, such as for
 		// git diff --no-index, show the text as it is. A bad -repo is still
 		// reported, by failOpen.
-		return page(stdout, patchText)
+		return page(stdout, stderr, patchText)
 	}
 	if err != nil {
 		return failOpen(fmt.Errorf("open %s: %w", dir, err))
@@ -126,7 +126,7 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) error {
 			return failOpen(err)
 		}
 		if len(patch) == 0 { // not a diff, such as git show --stat
-			return page(stdout, patchText)
+			return page(stdout, stderr, patchText)
 		}
 	}
 	log, closeLog, err := openLog(f.logPath)
@@ -179,11 +179,11 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) error {
 // page writes text to stdout, through less -FRX if stdout is a terminal, so
 // that a long text that is not a diff does not scroll past. less -F quits at
 // once if the text fits on the screen.
-func page(stdout io.Writer, text string) error {
+func page(stdout, stderr io.Writer, text string) error {
 	if f, ok := stdout.(*os.File); ok {
 		if fi, err := f.Stat(); err == nil && fi.Mode()&os.ModeCharDevice != 0 {
 			cmd := exec.Command("less", "-FRX")
-			cmd.Stdin, cmd.Stdout, cmd.Stderr = strings.NewReader(text), f, os.Stderr
+			cmd.Stdin, cmd.Stdout, cmd.Stderr = strings.NewReader(text), f, stderr
 			if err := cmd.Run(); !errors.Is(err, exec.ErrNotFound) {
 				return err
 			}

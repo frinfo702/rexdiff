@@ -110,6 +110,10 @@ any standard input that is not a terminal counts as a patch: an empty pipe
 makes rexdiff exit at once, and a pipe that is never closed makes it wait with
 no window. In a script, give it `</dev/null`.
 
+The paths in a patch are relative to where git ran, and rexdiff reads them
+from the root of the repository. With `diff.relative` or `git diff --relative`
+in a subdirectory, comments and opening a file in the editor miss the file.
+
 ## Tabs
 
 - **Overview**: the branch and its base, commits ahead and behind, the state

@@ -141,9 +141,15 @@ func parsePatch(text string) []*patchFile {
 			if cur == nil || len(cur.hunks) > 0 {
 				start(false)
 			}
-			cur.oldPath = cur.patchPath(line[4:])
+			// rename from and rename to have set the paths already, without
+			// the guess at a prefix that patchPath makes.
+			if cur.Status != StatusRenamed {
+				cur.oldPath = cur.patchPath(line[4:])
+			}
 		case strings.HasPrefix(line, "+++ ") && cur != nil:
-			cur.newPath = cur.patchPath(line[4:])
+			if cur.Status != StatusRenamed {
+				cur.newPath = cur.patchPath(line[4:])
+			}
 		case strings.HasPrefix(line, "@@ ") && cur != nil:
 			m := hunkHeader.FindStringSubmatch(line)
 			if m == nil {
